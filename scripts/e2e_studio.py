@@ -112,6 +112,51 @@ with sync_playwright() as pw:
     page.screenshot(path=str(OUT / "studio.png"))
     print("[9] 截图已存 output/e2e-studio/studio.png")
 
+    # 10. 重新导入要清掉旧的自动分页，且不能留下空白页
+    page.evaluate(
+        "async (t) => { await mutate(async () => { await importMarkdown(doc, t); "
+        "selectedPid = doc.pages[0].id; selectedSlot = null; }, '导入短文'); }",
+        "# 只有一段\n\n短文章的正文。",
+    )
+    assert page.evaluate("doc.pages.length") == 2
+    assert page.evaluate(
+        "doc.pages.filter(p => tplOf(p.templateId).kind === 'content' && !(doc.assign[p.id]||[]).length).length"
+    ) == 0
+    print("[10] 重新导入短文 → 2 页，无空白页")
+
+    # 11. 错误状态用强调色（#status.dirty 之前写错选择器）
+    color = page.evaluate("""() => { const el = document.querySelector('#status');
+      const d = document.createElement('div'); d.style.color = 'var(--accent)'; document.body.appendChild(d);
+      const accent = getComputedStyle(d).color; d.remove(); status('导出失败：测试', true);
+      return [getComputedStyle(el).color, accent]; }""")
+    assert color[0] == color[1], f"dirty 状态未用强调色: {color}"
+    page.evaluate("() => status('', false)")
+    print("[11] 错误提示强调色生效")
+
+    # 12. 跨类模板点击：提示是模板类别不匹配，不是锁定冲突
+    res = page.evaluate("""() => { const w = document.querySelector('#tplbox .tpl-thumb.dim');
+      const before = doc.pages[0].templateId; w.click();
+      return {msg: document.querySelector('#status').textContent, before, after: doc.pages[0].templateId}; }""")
+    assert "不能用在" in res["msg"] and "锁定" not in res["msg"], res["msg"]
+    assert res["before"] == res["after"]
+    print("[12] 跨类模板提示文案正确")
+
+    # 13. 模板缩略图键盘可达：tabIndex/role/aria-label + Enter 生效
+    k = page.evaluate("""() => { const w = [...document.querySelectorAll('#tplbox .tpl-thumb')]
+        .find(x => !x.classList.contains('dim') && !x.classList.contains('cur'));
+      const nm = w.querySelector('.nm').textContent;
+      const attrs = [w.tabIndex, w.getAttribute('role'), w.getAttribute('aria-label')];
+      w.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true}));
+      return {attrs, nm}; }""")
+    time.sleep(0.4)
+    assert k["attrs"][0] == 0 and k["attrs"][1] == "button" and k["attrs"][2]
+    assert page.evaluate("(nm) => doc.pages[0].templateId === TPL.find(t => t.name === nm).id", k["nm"])
+    print("[13] 模板缩略图键盘可达 + Enter 换模板生效")
+
+    # 14. 导出倍率有 3x 选项
+    assert "3" in page.evaluate("() => [...document.querySelectorAll('#s-scale option')].map(o => o.value)")
+    print("[14] 导出倍率 1x/2x/3x 可选")
+
     if errors:
         print("!! 浏览器报错：")
         for e in errors[:8]: print("  ", e[:200])
