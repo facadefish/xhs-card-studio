@@ -195,6 +195,10 @@ async function importMarkdown(doc, text) {
   }
   doc.meta.title = title;
   doc.blocks = blocks.map(el => ({ id:uid(), html:el.outerHTML }));
+  // 重新导入 = 全文重排：清掉上一次分页自动补出的正文页，保留封面/结尾等用户自建页
+  doc.pages = doc.pages.filter(p => !p.auto);
+  if (!doc.pages.length) doc.pages.push({ id:uid(), templateId:"c5", overrides:{}, locks:[], title:"", images:{} });
+  doc.assign = {};
   // 封面标题写入第一页
   const cover = doc.pages.find(p => tplOf(p.templateId).kind === "cover") || doc.pages[0];
   if (cover) cover.title = title;
@@ -252,7 +256,7 @@ async function paginate(doc) {
   }
   // 剩余内容自动补页
   while (pool.length) {
-    const page = { id:uid(), templateId:"t7", overrides:{}, locks:[], title:"", images:{} };
+    const page = { id:uid(), templateId:"t7", overrides:{}, locks:[], title:"", images:{}, auto:true };
     doc.pages.splice(doc.pages.length, 0, page); // 追加在末尾
     const box = slotBox(page, "body");
     const t = tplOf(page.templateId);
@@ -267,6 +271,14 @@ async function paginate(doc) {
     doc.assign[page.id] = pool.slice(0, i).map(b => b.id);
     pool = pool.slice(i);
     void H; void contentSeen;
+  }
+  // 清掉尾部空的自动补页：内容变短或重新导入后不留空白页
+  while (doc.pages.length > 1) {
+    const last = doc.pages[doc.pages.length - 1];
+    if (!last.auto || (doc.assign[last.id] || []).length) break;
+    if (tplOf(last.templateId).kind !== "content") break;
+    doc.pages.pop();
+    delete doc.assign[last.id];
   }
   return doc;
 }
@@ -378,6 +390,11 @@ function canChange(doc, page, tplId) {
     }
   }
   return { templateId: tplId, overrides };
+}
+/* 换版式失败的原因：null=可换，"kind"=模板大类不符，"lock"=与锁定区块冲突 */
+function changeConflict(doc, page, tplId) {
+  if (tplOf(page.templateId).kind !== tplOf(tplId).kind) return "kind";
+  return canChange(doc, page, tplId) ? null : "lock";
 }
 function changeTemplate(doc, page, tplId) {
   const c = canChange(doc, page, tplId);

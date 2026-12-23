@@ -42,7 +42,7 @@ Import Markdown or plain text, apply one of 20 design templates, and export a fu
 - **20 design templates**: 6 covers, 11 body layouts, 3 endings — magazine masthead, polaroid, ticket stub, film strip, journal paper, chat log, chalkboard, terminal, quote card and more, each modeled on a real reference design
 - **8 color schemes** switch with one click; custom background colors automatically re-derive readable text colors from luminance
 - **Automatic pagination that never clips text**: pages are greedily filled while measuring the real DOM, and overflow gets a new page
-- **Export in the browser**: the whole set becomes 3× PNGs, packaged into a single ZIP download
+- **Export in the browser**: the whole set exports at 1× / 2× / 3× (up to 3726×4968), packaged into a single ZIP download
 - **A real editor**: undo/redo (40 steps), template locking, autosaved drafts (IndexedDB), template gallery with true thumbnails
 - **Drag images straight in**: inline body images and cover art
 - **Fully offline**: a static page plus a local static server, zero network requests, data never leaves the machine
@@ -130,7 +130,7 @@ uv run md2xhs sample.md    # Markdown → PNG cards via the Playwright route
 
 Supported Markdown: headings (`#`–`####`), lists (including task lists), blockquotes, fenced code, tables, horizontal rules, bold/italic/inline code, images. A `---` forces a page break; otherwise pages fill automatically. See [sample.md](sample.md).
 
-**Export size**: each page is 1242×1656 (Xiaohongshu 3:4); 3× rendering produces 2484×3312 PNGs.
+**Export size**: each page is 1242×1656 (Xiaohongshu 3:4). Export scale 1× / 2× / 3× gives 1242×1656 / 2484×3312 / 3726×4968 PNGs.
 
 <a id="structure"></a>
 ## Project layout
@@ -175,7 +175,7 @@ PyInstaller one-file executables are commonly flagged. Whitelist it, or run from
 The bundle is not Apple-notarized. Right-click the app → Open, or run `xattr -dr com.apple.quarantine <unzipped-dir>`.
 
 **Q: What size are the exported cards?**
-1242×1656 (Xiaohongshu 3:4); 3× rendering gives 2484×3312 PNGs.
+1242×1656 (Xiaohongshu 3:4). Export scale 1× / 2× / 3× gives 1242×1656 / 2484×3312 / 3726×4968 PNGs.
 
 <a id="roadmap"></a>
 ## Roadmap

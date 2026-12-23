@@ -58,7 +58,7 @@ sys._MEIPASS 读内置 web/）。构建命令：
 - `doc` 结构：{palette, ratio, font, fsBody, lhBody, gapBlock, meta, pages[],
   blocks[], assign{}}。pages[i] = {id, templateId, overrides, locks, title, images}。
   正文流是全局 blocks 数组，paginate 把它分配到各页 body 槽（溢出自动补页，
-  补页用 t7）。
+  补页用 t7，补出的页带 `auto:true`，重新导入时会被清掉）。
 
 ## 20 套模板清单
 
@@ -94,7 +94,7 @@ sys._MEIPASS 读内置 web/）。构建命令：
 - 内容页 title 槽默认空（page.title 为空则不渲染文字，编辑器用 :empty::before
   显示提示，伪元素不进导出）。
 - 测试入口：`uv run python scripts/e2e_studio.py`（需先起 serve.py），
-  覆盖导入/直改/模板/随机+锁定/撤销重做/导出 ZIP/草稿恢复。
+  覆盖导入/重导入/直改/模板/随机+锁定/撤销重做/导出 ZIP/草稿恢复/键盘可达/3x 导出。
 - Playwright 用 `channel="msedge"`（本机无 chromium）；evaluate 字符串若含
   `=>` 一律包成 `() => ...`；`tplOf(页对象)` 是误用（页对象有 .id 属性会落
   兜底）——要传 templateId。

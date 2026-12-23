@@ -57,6 +57,11 @@ function renderFilm() {
     d.appendChild(inner);
     d.appendChild(Object.assign(document.createElement("div"), { className: "tag", textContent: `${i + 1}·${t.name}` }));
     d.onclick = () => { selectedPid = p.id; selectedSlot = null; renderAll(); };
+    d.tabIndex = 0;
+    d.setAttribute("role", "button");
+    d.setAttribute("aria-label", `第 ${i + 1} 页：${t.name}`);
+    if (p.id === selectedPid) d.setAttribute("aria-current", "true");
+    d.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); d.click(); } };
     film.appendChild(d);
     d.style.height = (canvasSize(doc).H * sc) + "px";
   });
@@ -147,15 +152,21 @@ function renderSide() {
       frame.appendChild(inner);
       w.appendChild(frame);
       w.appendChild(Object.assign(document.createElement("div"), { className: "nm", textContent: t.name }));
+      w.tabIndex = 0;
+      w.setAttribute("role", "button");
+      w.setAttribute("aria-label", `模板：${t.name}（${t.family}）`);
+      if (t.id === page.templateId) w.setAttribute("aria-current", "true");
+      w.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); w.click(); } };
       w.onclick = () => {
-        if (!canChange(doc, page, t.id)) return status("该模板与锁定区块冲突", true);
+        const conflict = changeConflict(doc, page, t.id);
+        if (conflict === "kind") return status(`「${t.name}」是${t.family}模板，不能用在${cur.family}页上`, true);
+        if (conflict === "lock") return status("该模板与锁定区块冲突，请先解锁区块", true);
         mutate(() => changeTemplate(doc, page, t.id), `已应用「${t.name}」`);
       };
       grid.appendChild(w);
     });
     box.appendChild(grid);
   }
-  void cur;
   // 样式控件回显
   $("#s-palette").value = doc.palette;
   $("#s-ratio").value = doc.ratio;
